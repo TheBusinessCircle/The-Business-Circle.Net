@@ -203,6 +203,9 @@ def main():
     account = pwd.getpwnam(runtime_user)
     if (dist/'cache').exists():
         run(['chown','-R',f'{account.pw_uid}:{account.pw_gid}',str(dist/'cache')])
+    # Preserve access to the candidate directory after Next compiles under a restrictive umask.
+    run(['chmod','--reference='+str(live),str(stage)])
+    run(['runuser','-u',runtime_user,'--','test','-r',str(stage/'src/config/runtime-dist-dir.ts')])
     # Preserve the protected environment, user and billing validators verbatim.
     new_launcher_source = rewrite_launcher(launcher_source,str(live),str(stage),old_port,new_port)
     launcher_dir = Path('/opt/thebusinesscircle/circle-card-launchers')/f'business-discover-{stamp}'

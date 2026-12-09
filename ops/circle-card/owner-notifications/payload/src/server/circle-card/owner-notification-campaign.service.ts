@@ -11,10 +11,11 @@ type Reader = Pick<Prisma.TransactionClient, "user" | "circleCard" | "circleCard
 export async function canSendOwnerNotifications(actorId:string, db:Reader = prisma) {
   if(getRuntimeBrand().key !== "circle-card") return false;
   const actor = await db.user.findUnique({where:{id:actorId},select:{suspended:true,emailVerified:true,circleCardOperatorAccess:true}});
-  if(!actor || actor.suspended || !actor.emailVerified) return false;
+  if(!actor || actor.suspended) return false;
   const access = actor.circleCardOperatorAccess;
   const allowedOperators = (process.env.CIRCLE_CARD_NOTIFICATION_OPERATORS ?? "").split(",").map(x=>x.trim());
-  return Boolean((access?.active && access.canViewMembers && access.canManageComplimentaryPro) || allowedOperators.includes(actorId));
+  // Preserve the existing owner authority; only delegated operators need a verified address.
+  return Boolean((access?.active && access.canViewMembers && access.canManageComplimentaryPro) || (actor.emailVerified && allowedOperators.includes(actorId)));
 }
 
 async function loadAudience(db:Reader, actorId:string) {

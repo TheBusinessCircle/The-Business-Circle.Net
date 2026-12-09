@@ -10,6 +10,8 @@ def patch(path, changes):
     target = root / path
     data = target.read_text(encoding="utf-8")
     for old, new in changes:
+        if new in data:
+            continue
         if data.count(old) != 1:
             raise SystemExit("Unrecognised source in " + path)
         data = data.replace(old, new, 1)
