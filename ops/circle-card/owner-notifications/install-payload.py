@@ -25,6 +25,7 @@ patch("src/components/circle-card/owner/owner-navigation.tsx", [
     ("    ...(manageAccess ?", '    ...(notifications ? [["/app/owner/notifications", "Notifications"]] : []),\n    ...(manageAccess ?')
 ])
 patch("src/lib/circle-card/notifications.ts", [
+    ('    if (entityType === "SPIN_CONNECTION") return "New connection";','    if (entityType === "OWNER_CARD_PERSONALISATION_V1") return "Circle Card";\n    if (entityType === "SPIN_CONNECTION") return "New connection";'),
     ('  if (value === "SYSTEM") {\n    if (entityType === "SPIN_CONNECTION") {', '  if (value === "SYSTEM") {\n    if (entityType === "OWNER_CARD_PERSONALISATION_V1") return entityId && /^[a-z0-9]{1,120}$/i.test(entityId) ? "/app/edit?cardId="+encodeURIComponent(entityId) : "/app/edit";\n    if (entityType === "SPIN_CONNECTION") {')
 ])
 patch("src/components/circle-card/circle-card-notification-orb.tsx", [
