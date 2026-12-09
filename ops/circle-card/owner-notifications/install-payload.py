@@ -32,4 +32,10 @@ patch("src/components/circle-card/circle-card-notification-orb.tsx", [
     ('{canConnectBack ? "View card & connect back" : "Open"}','{notification.entityType === "OWNER_CARD_PERSONALISATION_V1" ? "Edit your card" : canConnectBack ? "View card & connect back" : "Open"}')
 ])
 payload = Path(__file__).parent / "payload"
-shutil.copytree(payload, root, dirs_exist_ok=True)
+for file in sorted(payload.rglob("*")):
+    if file.is_file():
+        target = root / file.relative_to(payload)
+        if not target.resolve().is_relative_to(root):
+            raise SystemExit("Payload file escapes the candidate release")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, target)
