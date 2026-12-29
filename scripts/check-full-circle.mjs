@@ -14,7 +14,14 @@ try {
     assert.equal(await page.innerText("#card h2"), "Sam Ellis");
     await page.locator("#clear").click();
     await page.fill("[name=person]", "Alex Example");
-    await page.fill("[name=bio]", "A test profile");
+    await page.click("#guide summary");
+    await page.fill("#work", "Photographer");
+    await page.fill("#audience", "local businesses");
+    await page.click("#suggest");
+    await page.click("#useBio");
+    assert.ok(await page.inputValue("[name=bio]"));
+    await page.locator("#layouts button").nth(1).click();
+    assert.ok(await page.locator("#card article.editorial").count());
     await page.fill("[name=phone]", "01234567890");
     for (const name of ["First", "Second"]) {
       await page.click(".add");

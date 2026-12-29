@@ -8,6 +8,13 @@
 <div id="photoStatus" role="status"></div><button type="button" hidden id="remove">Remove photo</button>
 <div class="pair"><label>Name<input name="person" required maxlength="70" autocomplete="name"></label><label>Business or channel<input name="company" maxlength="70"></label></div>
 <label>Bio<input name="bio" maxlength="140"></label>
+<details id="guide"><summary>Help me write my bio</summary>
+<label>What do you do?<input maxlength="48" id="work" placeholder="Wedding photographer"></label>
+<label>Who do you work with?<input maxlength="42" id="audience" placeholder="Couples in Nottingham"></label>
+<label>What should visitors do?<input maxlength="36" id="action" placeholder="Ask about your date"></label>
+<button type="button" id="suggest">Draft a bio</button>
+<p role="status" id="suggestion"></p>
+<button type="button" id="useBio" hidden>Use this bio</button></details>
 <div class="pair"><label>Email<input type="email" name="email" maxlength="120"></label><label>Phone<input type="tel" name="phone" pattern="[0-9 +().-]{5,28}" maxlength="28"></label></div>
 <fieldset><legend>Links</legend><small>Drag the handle or use the arrows to reorder. Your first five named HTTPS links can move to your hosted card.</small><div id="links"></div><button class="add" type="button">+ Add link</button></fieldset>
 <fieldset><legend>Download layout</legend><div id="layouts" class="tabs"><button type="button" aria-pressed="true">Classic</button><button type="button" aria-pressed="false">Editorial</button><button type="button" aria-pressed="false">Compact</button></div></fieldset><fieldset><legend>Card colour</legend><div id="colours"></div></fieldset>

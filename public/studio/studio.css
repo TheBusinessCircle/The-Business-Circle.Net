@@ -21,3 +21,4 @@ input::placeholder{color:#97a9bd}
 #handoff{font-size:13px;margin:14px 0 0}
 #layouts button{padding-inline:4px;font-size:13px}
 @media(prefers-reduced-motion:no-preference){article:before{animation:drift 12s ease-in-out infinite alternate}@keyframes drift{to{transform:translate(-28px,18px) scale(1.12)}}}
+#guide{border:1px solid #ffffff24;border-radius:16px;padding:14px}summary{cursor:pointer;color:#f4d297;font-size:14px;font-weight:bold}#guide label,#guide button{margin-top:14px}#guide p:empty{display:none}#guide p{margin-bottom:0}

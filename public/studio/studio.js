@@ -2,6 +2,7 @@
 const $ = selector => document.querySelector(selector);
 const form = $("#editor"), host = $("#card"), rows = $("#links");
 const themes = [["Forest","#103d32","#c9f797"],["Midnight","#141d42","#abcfff"],["Plum","#47223d","#ffb9cb"],["Cobalt","#183dad","#e7edff"],["Ink","#171717","#ffe788"]];
+let revision=0;
 let layout=0, theme = 0, portrait='', photoVersion=0, example=null;
 const styles = `
 article.editorial{text-align:left;padding-top:28px}article.editorial img,article.editorial b{margin:0;border-radius:20px}article.editorial h2{font-family:Georgia,serif;font-size:38px;font-weight:400}article.compact{padding:22px 16px}article.compact a{margin-top:6px;padding:12px;border-radius:30px}article.compact img,article.compact b{width:64px;height:64px;font-size:22px}article.compact h2{font-size:24px}article.compact p{margin:8px 0} @media(prefers-reduced-motion:no-preference){article a{transition:transform .2s ease}article a:hover{transform:translateY(-2px)}}
@@ -78,7 +79,7 @@ let edited=false;
 function preset(i){
  if(edited&&!confirm("Replace your details and links with this example?"))return;
  tabs.forEach((btn,j)=>btn.setAttribute("aria-pressed",String(i===j)));
- example=samples[i];const [name,company,bio,one,two]=example;resetPhoto();form.reset();form.elements.person.value=name;form.elements.company.value=company;form.elements.bio.value=bio;
+ example=samples[i];const [name,company,bio,one,two]=example;resetPhoto();form.reset();invalidateBio();form.elements.person.value=name;form.elements.company.value=company;form.elements.bio.value=bio;
  rows.replaceChildren();addLink(one,"https://example.com/work");addLink(two,"https://example.com/contact");$("#colours").children[i?2:0].click();edited=false
 }
 function resetPhoto(){
@@ -101,7 +102,7 @@ $("#photo").onchange=async()=>{
 };
 $("#clear").onclick=()=>{
  if(edited&&!confirm("Clear your draft?"))return;
- example=null;form.reset();resetPhoto();rows.replaceChildren();tabs.forEach(b=>b.setAttribute("aria-pressed","false"));edited=false;render();form.elements.person.focus()
+ example=null;form.reset();invalidateBio();resetPhoto();rows.replaceChildren();tabs.forEach(b=>b.setAttribute("aria-pressed","false"));edited=false;render();form.elements.person.focus()
 };
 $("#back").onclick=()=>{location.hash="editor";form.elements.person.focus()};
 tabs.forEach((btn,i)=>btn.onclick=()=>preset(i));preset(0);
@@ -128,3 +129,32 @@ $("#join").onclick=()=>{
   sessionStorage.setItem("cc-first-card",JSON.stringify({bio:own("bio",2),company:own("company",1),phone:form.elements.phone.value,links,portrait,expires}))
  }catch{}
 };
+
+function invalidateBio(){
+ revision++;$("#suggestion").textContent="";$("#useBio").hidden=true;$("#suggest").disabled=false
+}
+$("#guide").oninput=invalidateBio;
+$("#suggest").onclick=async()=>{
+ const work=$("#work").value.trim(),audience=$("#audience").value.trim(),action=$("#action").value.trim();
+ const output=$("#suggestion"),token=++revision;
+ $("#useBio").hidden=true;
+ if(!work){output.textContent="Add what you do first.";return}
+ let bio=work+(audience?" for "+audience:"")+(action?". "+action:"");
+ let model;
+ $("#suggest").disabled=true;
+ try{
+  const local=globalThis.LanguageModel;
+  if(local&&await local.availability()==="available"){
+   if(token!==revision)return;
+   output.textContent="Writing on this device…";
+   const signal=AbortSignal.timeout(8000);
+   model=await local.create({signal});
+   const result=(await model.prompt("Draft one plain UK English bio under 140 characters using only the following facts. Return just the bio. "+JSON.stringify({work,audience,action}),{signal})).trim();
+   if(result&&result.length<=140&&!/[\r\n]/.test(result))bio=result
+  }
+ }catch{/* A local template is available without a model. */}
+ finally{model?.destroy?.();if(token===revision)$("#suggest").disabled=false}
+ if(token!==revision)return;
+ output.textContent=bio;$("#useBio").hidden=false
+};
+$("#useBio").onclick=()=>{form.elements.bio.value=$("#suggestion").textContent;edited=true;render();$("#guide").open=false;form.elements.bio.focus()};
