@@ -1,3 +1,5 @@
+import { prisma } from "@/lib/prisma";
+import { socCampaign } from "@/lib/circle-card/soc";
 import { NextRequest, NextResponse } from "next/server";
 import {
   createCircleCardFreeRegistration,
@@ -209,6 +211,16 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      const campaign = socCampaign(request.headers.get("x-circle-campaign"));
+      if (campaign) {
+        try {
+          await prisma.siteEvent.create({
+            data: { eventName: "circle_studio_registration", path: campaign }
+          });
+        } catch (error) {
+          logServerError("circle-studio-count-failed", error);
+        }
+      }
       return response;
     }
 

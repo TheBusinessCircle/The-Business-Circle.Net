@@ -129,6 +129,9 @@ export default async function CircleCardLandingPage({
               <QrCode size={16} />
             </Link>
           </div>
+          <a href="/studio/index.html" className="mt-5 inline-block font-semibold underline underline-offset-4">
+            Try the card designer before signing up
+          </a>
           <CircleCardInstallPrompt className="mt-5 max-w-xl" />
         </div>
 
