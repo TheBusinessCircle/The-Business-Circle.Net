@@ -6,6 +6,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 try {
   for (const width of [320, 390, 768, 1366]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
+    page.setDefaultTimeout(6000);
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(new URL("/studio/index.html?soc=live&ref=demo", origin).href);
@@ -27,6 +28,10 @@ try {
     await page.click(".primary");
     assert.equal((await result).suggestedFilename(), "my-circle-card.html");
     assert.equal(await page.getAttribute("#join", "href"), "/register?source=circle-card&ref=demo&soc=live");
+    await page.locator("#join").evaluate(element => element.addEventListener("click", e => e.preventDefault()));
+    await page.click("#join");
+    const draft = await page.evaluate(() => JSON.parse(sessionStorage.getItem("cc-first-card")));
+    assert.deepEqual(draft.links.map(link => link.label), ["Second","First"]);
     assert.deepEqual(errors, []);
     await page.close();
   }

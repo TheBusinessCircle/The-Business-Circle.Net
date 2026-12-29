@@ -2,8 +2,9 @@
 const $ = selector => document.querySelector(selector);
 const form = $("#editor"), host = $("#card"), rows = $("#links");
 const themes = [["Forest","#103d32","#c9f797"],["Midnight","#141d42","#abcfff"],["Plum","#47223d","#ffb9cb"],["Cobalt","#183dad","#e7edff"],["Ink","#171717","#ffe788"]];
-let theme = 0, portrait='', photoVersion=0, example=null;
+let layout=0, theme = 0, portrait='', photoVersion=0, example=null;
 const styles = `
+article.editorial{text-align:left;padding-top:28px}article.editorial img,article.editorial b{margin:0;border-radius:20px}article.editorial h2{font-family:Georgia,serif;font-size:38px;font-weight:400}article.compact{padding:22px 16px}article.compact a{margin-top:6px;padding:12px;border-radius:30px}article.compact img,article.compact b{width:64px;height:64px;font-size:22px}article.compact h2{font-size:24px}article.compact p{margin:8px 0} @media(prefers-reduced-motion:no-preference){article a{transition:transform .2s ease}article a:hover{transform:translateY(-2px)}}
 *{box-sizing:border-box}article{position:relative;isolation:isolate;overflow:hidden;max-width:390px;margin:auto;padding:38px 21px 24px;background:var(--dark);color:white;border-radius:26px;text-align:center;overflow-wrap:anywhere;font:16px Arial,sans-serif;box-shadow:0 14px 26px #1528221a}
 article:before{content:"";position:absolute;z-index:-1;border-radius:100%;width:260px;height:260px;right:-55px;top:-188px;box-shadow:0 0 0 20px,0 0 0 40px var(--dark),0 0 0 60px,0 0 0 80px var(--dark),0 0 0 100px;color:var(--light);opacity:.19}
 article img{display:block;object-fit:cover;width:96px;height:96px;margin:auto;border-radius:50%;border:3px solid var(--light)}article b{display:grid;place-items:center;margin:auto;width:88px;height:88px;border-radius:50%;background:var(--light);color:var(--dark);font-size:29px;letter-spacing:-1px}article h2{font-size:31px;letter-spacing:-1px;margin:18px 0 6px}article strong{color:var(--light)}article p{line-height:1.45;color:white;margin:12px 0 24px}article a{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:16px 18px;border-radius:15px;background:#ffffff14;border:1px solid #ffffff32;margin-top:10px;text-decoration:none;color:white;font:bold 15px Arial,sans-serif}article a:after{content:"↗"}article a:hover{text-decoration:underline}article .save{background:var(--light);color:var(--dark)}article .save:after{content:"↓"}
@@ -13,10 +14,19 @@ function safeURL(raw){
  if(!/^https?:\/\//i.test(raw))return "";
  try{const u=new URL(raw);return u.hostname&&!u.username&&!u.password?u.href:""}catch{return ""}
 }
+function transferable(){
+ const links=[];
+ for(const row of rows.children){
+  const label=row.children[0].value.trim(),url=safeURL(row.children[1].value.trim());
+  if(url.startsWith("https://")&&url.length<=500&&label.length>=2&&new URL(url).hostname!=="example.com"&&!links.some(link=>link.url===url))links.push({label,url});
+ }
+ return links.slice(0,5)
+}
 function render(){
  const data=new FormData(form), val=k=>String(data.get(k)||"").trim();
  const name=val("person"),company=val("company"),email=val("email"),phone=val("phone");
  const card=document.createElement("article");
+ card.className=["classic","editorial","compact"][layout];
  card.style.setProperty("--dark",themes[theme][1]);card.style.setProperty("--light",themes[theme][2]);
  function add(tag,str){const el=document.createElement(tag);el.textContent=str;card.append(el);return el}
  if(portrait){const photo=add("img","");photo.alt="";photo.src=portrait}else add("b",name.split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join("").toUpperCase()||"CC");
@@ -34,16 +44,35 @@ function render(){
  }
  save.href="data:text/vcard;charset=utf-8,"+encodeURIComponent([...lines,"END:VCARD",""].join("\r\n"));
  host.replaceChildren(card);
+ const count=transferable().length;
+ $("#handoff").textContent=count+" of "+rows.children.length+" links ready for signup."+(count<rows.children.length?" Replace sample links and check titles and HTTPS addresses. Duplicate links are skipped.":"");
  form.elements.person.setCustomValidity(name?"":"Enter a name.");
 }
 function addLink(label="",url=""){
  const row=document.createElement("div");row.className="link";
  row.innerHTML='<input aria-label="Link title" maxlength="50" placeholder="Link title"><input type="url" required aria-label="Link address" placeholder="https://" maxlength="1024"><button type="button" aria-label="Move link up">↑</button><button type="button" aria-label="Remove link">×</button>';
+ const grip=document.createElement("button");
+ grip.type="button";grip.textContent="⠿";grip.className="grab";grip.setAttribute("aria-label","Drag link or move down");
+ let moving=false,startY=0;
+ grip.onpointerdown=e=>{if(e.button!==0)return;moving=false;startY=e.clientY;grip.setPointerCapture(e.pointerId)};
+ grip.onpointermove=e=>{
+  if(!grip.hasPointerCapture(e.pointerId)||Math.abs(e.clientY-startY)<6)return;
+  moving=true;
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest(".link");
+  if(!target||target===row||target.parentElement!==rows)return;
+  const box=target.getBoundingClientRect();
+  rows.insertBefore(row,e.clientY<box.top+box.height/2?target:target.nextSibling);
+  grip.setPointerCapture(e.pointerId);edited=true;render()
+ };
+ grip.onclick=e=>{if((!moving||!e.detail)&&row.nextElementSibling){rows.insertBefore(row.nextElementSibling,row);edited=true;render();grip.focus()}moving=false};
+ row.insertBefore(grip,row.lastChild);
  row.children[0].value=label;row.children[1].value=url;row.children[2].onclick=()=>{if(row.previousElementSibling){rows.insertBefore(row,row.previousElementSibling);render();row.children[2].focus()}};row.lastChild.onclick=()=>{row.remove();render()};rows.append(row);render();return row
 }
 $(".add").onclick=()=>addLink().firstChild.focus();
 themes.forEach(([label,dark],i)=>{const btn=document.createElement("button");btn.type="button";btn.style.background=dark;btn.setAttribute("aria-label",label);btn.setAttribute("aria-pressed",String(!i));btn.onclick=()=>{theme=i;for(const b of $("#colours").children)b.setAttribute("aria-pressed",String(b===btn));render()};$("#colours").append(btn)});
-const tabs=[...document.querySelectorAll(".tabs button")];
+const layouts=[...document.querySelectorAll("#layouts button")];
+layouts.forEach((btn,index)=>btn.onclick=()=>{layout=index;layouts.forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));render()});
+const tabs=[...document.querySelectorAll("#editor > .tabs button")];
 const samples=[["Alex Morgan","Fieldwork Studio","Independent garden designer in Bristol.","View portfolio","Book a consultation"],["Sam Ellis","Slow Sundays","Food, film and life on the coast.","Latest video","My newsletter"]];
 let edited=false;
 function preset(i){
@@ -94,8 +123,8 @@ $("#join").onclick=()=>{
   if(!edited)return;
   const own=(key,index)=>form.elements[key].value===example?.[index]?"":form.elements[key].value.trim();
   const expires=Date.now()+600000;
-  const website=[...rows.children].map(row=>safeURL(row.children[1].value.trim())).find(url=>url&&new URL(url).hostname!=="example.com")||"";
+  const links=transferable();
   sessionStorage.setItem("cc-studio",JSON.stringify({name:own("person",0),company:own("company",1),email:form.elements.email.value,expires}));
-  sessionStorage.setItem("cc-first-card",JSON.stringify({bio:own("bio",2),phone:form.elements.phone.value,website,expires}))
+  sessionStorage.setItem("cc-first-card",JSON.stringify({bio:own("bio",2),company:own("company",1),phone:form.elements.phone.value,links,portrait,expires}))
  }catch{}
 };

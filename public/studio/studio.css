@@ -15,3 +15,9 @@ input::placeholder{color:#97a9bd}
 .link{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,44px)}.link input:first-child{width:100%;grid-column:1/-1}
 .link button{padding:5px}#photo{font-size:14px}#photo::file-selector-button{padding:8px;border-radius:8px;border:0;margin-right:12px}
 @media(max-width:750px){aside{max-height:none;overflow:visible}#back{display:block;margin-bottom:18px}#view{display:block;position:fixed;bottom:16px;right:18px;background:#f2d394;color:#111827;border-radius:30px;padding:14px 18px;z-index:5;box-shadow:0 4px 16px #0006}body:has(#card:target) #view{display:none}main{padding-bottom:70px}#card{scroll-margin-top:80px}}
+
+.link{grid-template-columns:minmax(0,1fr) repeat(3,44px)}
+.grab{cursor:grab;touch-action:none;user-select:none}
+#handoff{font-size:13px;margin:14px 0 0}
+#layouts button{padding-inline:4px;font-size:13px}
+@media(prefers-reduced-motion:no-preference){article:before{animation:drift 12s ease-in-out infinite alternate}@keyframes drift{to{transform:translate(-28px,18px) scale(1.12)}}}

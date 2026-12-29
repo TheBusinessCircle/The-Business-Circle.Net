@@ -440,7 +440,7 @@ export function CircleStudio({
               <Button type="button" variant="outline" size="sm" aria-pressed={original} onClick={() => setOriginal(!original)}>{original ? "Show edits" : "Compare original"}</Button>
             </div>
             {original && <p className="mb-2 text-sm text-gold" role="status">Original preview. Saving will use your edits.</p>}
-            <div className="max-h-[680px] overflow-auto rounded-[1.65rem] bg-black/20 p-1 sm:p-2"><LiveCardPreview card={card} metadata={original ? buildCircleStudioMetadata(initialTokens, "CORE", initialFineTune) : previewMetadata} device={device} /></div>
+            <div className="max-h-[680px] overflow-auto rounded-[1.65rem] bg-black/20 p-1 sm:p-2">{original ? <LiveCardPreview card={card} metadata={buildCircleStudioMetadata(initialTokens, "CORE", initialFineTune)} device={device} /> : <LiveCardPreview card={card} metadata={previewMetadata} device={device} />}</div>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{activePreset?.label} · {circleStudioLabel(tokens.accentPalette)}</p><p className="mt-1 text-xs text-muted">Preview updates instantly. Save privately or apply when Pro is active.</p></div>
               {!isPlanLocked ? (
