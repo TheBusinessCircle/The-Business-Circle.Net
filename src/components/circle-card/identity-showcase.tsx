@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import { CIRCLE_STUDIO_PRESETS, CIRCLE_STUDIO_ACCENTS } from "@/lib/circle-card/identity-engine";
 
@@ -31,10 +32,10 @@ export function IdentityShowcase({ qr }: { qr: string }) {
           {(creator ? ["Latest film", "Media kit", "Collaborate"] : ["Portfolio", "Book a call", "Save contact"]).map(label =>
             <span key={label} className="rounded-full border border-white/20 bg-black/25 px-3 py-2 text-xs">{label}</span>)}
         </div>
-        <a href="/card/demo" className="mt-6 flex items-center gap-4 border-t border-white/15 pt-5">
+        <Link href="/card/demo" className="mt-6 flex items-center gap-4 border-t border-white/15 pt-5">
           <Image unoptimized src={qr} alt="QR code for the demo card" width={112} height={112} className="rounded-xl" />
           <span className="text-sm font-semibold">Scan or open the demo ↗<span className="mt-1 block font-normal text-slate-300">circlecard.co.uk</span></span>
-        </a>
+        </Link>
       </div>
       <p className="mb-3 mt-5 text-sm" aria-live="polite">Pro colour preview · {preset.label}</p>
       <div className="flex flex-wrap" role="group" aria-label="Preview Studio colours">
