@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import QRCode from "qrcode";
+import { IdentityShowcase } from "@/components/circle-card/identity-showcase";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -76,6 +77,9 @@ export default async function CircleCardLandingPage({
     redirect(`/r/${referralCode}?source=circle_card_query`);
   }
 
+  const qr = await QRCode.toDataURL("https://circlecard.co.uk/card/demo", { width: 336, margin: 4 });
+  const campaign = firstValue(params.soc);
+  const channel = campaign && ["live", "bio", "video", "partner"].includes(campaign) ? campaign : "";
   const session = await auth();
   const existingCard = session?.user && !session.user.suspended
     ? await prisma.circleCard.findFirst({
@@ -87,7 +91,7 @@ export default async function CircleCardLandingPage({
     ? existingCard
       ? CIRCLE_CARD_DASHBOARD_PATH
       : CIRCLE_CARD_ONBOARDING_PATH
-    : "/register?source=circle-card";
+    : "/register?source=circle-card" + (channel ? "&soc=" + channel : "");
   const primaryCtaLabel = session?.user && !session.user.suspended
     ? existingCard
       ? "Open My Circle Card"
@@ -100,18 +104,16 @@ export default async function CircleCardLandingPage({
         <div className="max-w-4xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-gold/24 bg-gold/10 px-3 py-1 text-xs uppercase tracking-[0.08em] text-gold">
             <ScanLine size={14} />
-            Relationship layer
+            Digital business card · Link in bio
           </div>
           <h1 className="mt-5 font-display text-5xl leading-[0.96] text-foreground sm:text-6xl lg:text-7xl">
-            Circle Card
+            One link to everything you do.
           </h1>
           <p className="mt-5 max-w-3xl text-lg leading-relaxed text-silver sm:text-xl">
-            More than a digital business card. The relationship layer of The Business Circle.
+            Share your work, your links and a way to get in touch with one Circle Card.
           </p>
           <p className="mt-5 max-w-3xl text-base leading-relaxed text-muted">
-            Circle Card helps professionals and business owners create a professional digital
-            identity, share details instantly with QR codes, save contacts into a wallet, remember
-            people they meet, and reconnect later.
+            Put it in your bio or show your QR code in person. Visitors can save your details straight to their phone.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -129,68 +131,13 @@ export default async function CircleCardLandingPage({
               <QrCode size={16} />
             </Link>
           </div>
-          <a href="/studio/index.html" className="mt-5 inline-block font-semibold underline underline-offset-4">
-            Try the card designer before signing up
+          <a href={session?.user ? "/dashboard/circle-card/studio" : "/studio/index.html" + (channel ? "?soc=" + channel : "")} className="mt-5 inline-block font-semibold underline underline-offset-4">
+            {session?.user ? "Open Circle Studio" : "Design a card before signing up"}
           </a>
           <CircleCardInstallPrompt className="mt-5 max-w-xl" />
         </div>
 
-        <div className="relative mx-auto w-full max-w-md">
-          <div className="rounded-[2rem] border border-silver/18 bg-card/74 p-4 shadow-panel-soft">
-            <div className="rounded-[1.5rem] border border-gold/24 bg-[linear-gradient(145deg,rgba(9,19,43,0.96),rgba(6,12,27,0.9))] p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-[11px] uppercase tracking-[0.08em] text-gold">
-                    Circle Card
-                  </p>
-                  <h2 className="mt-3 font-display text-3xl leading-tight text-foreground">
-                    Trev Clarke
-                  </h2>
-                  <p className="mt-2 text-sm text-silver">Founder, The Business Circle</p>
-                </div>
-                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-gold/25 bg-background/40">
-                  <Image
-                    src="/branding/circle-card-logo.png"
-                    width={52}
-                    height={52}
-                    alt="Circle Card logo"
-                    className="h-11 w-11 object-contain"
-                  />
-                </div>
-              </div>
-              <p className="mt-5 text-sm leading-relaxed text-muted">
-                A clean identity layer for the people you meet, the conversations worth remembering,
-                and the next step back into the room.
-              </p>
-              <div className="mt-5 grid grid-cols-[96px_minmax(0,1fr)] gap-4">
-                <div className="grid aspect-square grid-cols-5 gap-1 rounded-2xl border border-white/10 bg-white p-2">
-                  {Array.from({ length: 25 }).map((_, index) => (
-                    <span
-                      key={index}
-                      className={cn(
-                        "rounded-[3px]",
-                        [0, 1, 2, 5, 10, 11, 12, 18, 20, 21, 22, 23, 24].includes(index)
-                          ? "bg-background"
-                          : "bg-background/18"
-                      )}
-                    />
-                  ))}
-                </div>
-                <div className="space-y-2">
-                  <div className="rounded-xl border border-silver/12 bg-background/24 px-3 py-2 text-xs text-silver">
-                    thebusinesscircle.net/card/demo
-                  </div>
-                  <div className="rounded-xl border border-silver/12 bg-background/24 px-3 py-2 text-xs text-muted">
-                    Save, favourite, remember.
-                  </div>
-                  <div className="rounded-xl border border-gold/22 bg-gold/10 px-3 py-2 text-xs text-gold">
-                    BCN member signal ready.
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <IdentityShowcase qr={qr} />
       </section>
 
       <section className="grid gap-4 md:grid-cols-4">
@@ -211,19 +158,16 @@ export default async function CircleCardLandingPage({
           </div>
           <h2 className="mt-5 font-display text-3xl text-foreground">Circle Wallet</h2>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            Users can save cards, favourite contacts, add notes and build a relationship memory
-            bank. The foundation starts here, with room for richer reminders and reconnection
-            tools in later phases.
+            Keep cards together, mark favourites and add a note about where you met.
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border border-silver/14 bg-background/22 p-5">
             <Building2 size={18} className="text-silver" />
-            <h3 className="mt-4 font-display text-xl text-foreground">Built into BCN</h3>
+            <h3 className="mt-4 font-display text-xl text-foreground">Your work, in one place</h3>
             <p className="mt-2 text-sm text-muted">
-              One login, one ecosystem, one network. Circle Card sits inside the member
-              environment instead of creating a second identity layer.
+              Give customers a direct route to your services, portfolio and booking links.
             </p>
           </div>
           <div className="rounded-2xl border border-silver/14 bg-background/22 p-5">
@@ -231,10 +175,9 @@ export default async function CircleCardLandingPage({
               <BadgeCheck size={18} className="text-gold" />
               <Star size={18} className="text-silver" />
             </div>
-            <h3 className="mt-4 font-display text-xl text-foreground">Relationship memory</h3>
+            <h3 className="mt-4 font-display text-xl text-foreground">Make the next move</h3>
             <p className="mt-2 text-sm text-muted">
-              Share the card in the moment, then keep enough context to remember who someone is,
-              why they mattered, and when to reconnect.
+              Keep a reminder of what you discussed so your next conversation starts where you left off.
             </p>
           </div>
         </div>

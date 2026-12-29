@@ -164,6 +164,37 @@ export function CircleCardOnboardingFlow({
     setMessage(null);
   }
 
+  const [importDraft, setImportDraft] = useState<{bio: string; website: string; phone: string} | null>(null);
+  useEffect(() => {
+    if (defaults.cardId) return;
+    try {
+      const item = JSON.parse(sessionStorage.getItem("cc-first-card") || "null");
+      if (!item || item.expires <= Date.now() || typeof item.expires !== "number") return;
+      const bio = typeof item.bio === "string" ? item.bio.slice(0, 140) : "";
+      const phone = typeof item.phone === "string" && /^[0-9 +().-]{5,28}$/.test(item.phone) ? item.phone : "";
+      let website = "";
+      if (typeof item.website === "string" && item.website) {
+        const url = new URL(item.website);
+        if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) website = url.href;
+      }
+      if (bio || website || phone) setImportDraft({ bio, website, phone });
+    } catch { /* Start with the standard empty fields. */ }
+  }, [defaults.cardId]);
+
+  function finishImport(accept: boolean) {
+    if (accept && importDraft) {
+      const draft = importDraft;
+      setValues(current => ({
+        ...current,
+        tagline: current.tagline || draft.bio,
+        websiteUrl: current.websiteUrl || draft.website,
+        phone: current.phone || draft.phone
+      }));
+    }
+    setImportDraft(null);
+    try { sessionStorage.removeItem("cc-first-card"); } catch { /* Optional storage. */ }
+  }
+
   function scrollDescriptionAboveToolbar() {
     if (!window.matchMedia("(max-width: 1023px)").matches) return;
 
@@ -433,6 +464,15 @@ export function CircleCardOnboardingFlow({
             <div className="mt-7 space-y-5">
               {step === 0 ? (
                 <>
+                  {importDraft && <section className="rounded-2xl border border-gold/30 bg-gold/10 p-4">
+                    <h2 className="font-semibold">Bring over your preview details?</h2>
+                    <p className="my-2 break-words text-sm">{[importDraft.bio, importDraft.website, importDraft.phone].filter(Boolean).join(" · ")}</p>
+                    <p className="text-sm text-muted">Only empty fields will be filled. Check them before publishing.</p>
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      <button type="button" className="rounded-xl bg-gold px-4 py-3 text-slate-950" onClick={() => finishImport(true)}>Use these details</button>
+                      <button type="button" className="px-3 py-2 underline" onClick={() => finishImport(false)}>Discard</button>
+                    </div>
+                  </section>}
                   <fieldset>
                     <legend className="text-sm font-medium text-foreground">Choose your card type</legend>
                     <div className="mt-3 grid gap-3 sm:grid-cols-3">

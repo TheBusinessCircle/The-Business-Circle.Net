@@ -108,7 +108,17 @@ export function CircleCardWorkspaceShell({ children }: { children: ReactNode }) 
   return (
     <div className="circle-card-workspace-shell" data-route-pending={pending ? "true" : "false"}>
       <div className="circle-card-route-progress" role="progressbar" aria-label="Loading page" aria-hidden={!pending} />
-      <nav aria-label="Circle Card quick navigation" className="flex justify-end px-3 pt-3 sm:px-6">
+      <nav aria-label="Circle Card quick navigation" className="flex flex-wrap justify-center gap-2 px-3 pt-3 sm:justify-end sm:px-6">
+        {[
+          ["My card", "?section=my-card"],
+          ["Network", "?section=network"],
+          ["Studio", "/studio"]
+        ].map(([label, suffix]) => (
+          <Link key={label} href={CIRCLE_CARD_DASHBOARD_PATH + suffix}
+            className="inline-flex min-h-11 items-center rounded-xl border border-silver/20 bg-card/70 px-4 py-2 text-sm font-semibold hover:border-primary/50">
+            {label}
+          </Link>
+        ))}
         <Link href={`${CIRCLE_CARD_DASHBOARD_PATH}/tools`} className="inline-flex items-center gap-2 rounded-xl border border-silver/20 bg-card/70 px-4 py-2 text-sm font-semibold hover:border-primary/50">
           <Wrench size={16} aria-hidden /> My Tools <span className="rounded-md border border-primary/40 px-1.5 py-0.5 text-[10px] font-bold text-primary">PRO</span>
         </Link>

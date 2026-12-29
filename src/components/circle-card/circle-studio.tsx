@@ -221,7 +221,30 @@ export function CircleStudio({
 }: CircleStudioProps) {
   const [tokens, setTokens] = useState(initialTokens);
   const [fineTune, setFineTune] = useState(initialFineTune);
-  const [device, setDevice] = useState<Device>("desktop");
+  const [device, setDevice] = useState<Device>("mobile");
+  type Look = { tokens: CircleStudioTokens; fineTune: CircleStudioFineTune };
+  const [past, setPast] = useState<Look[]>([]);
+  const [future, setFuture] = useState<Look[]>([]);
+  const [original, setOriginal] = useState(false);
+  const current = { tokens, fineTune };
+  function applyLook(look: Look) {
+    setTokens(look.tokens);
+    setFineTune(look.fineTune);
+    setOriginal(false);
+  }
+  function editLook(next: Look) {
+    setPast(items => [...items.slice(-29), current]);
+    setFuture([]);
+    applyLook(next);
+  }
+  function travel(back: boolean) {
+    const list = back ? past : future;
+    const target = list[list.length - 1];
+    if (!target) return;
+    (back ? setPast : setFuture)(list.slice(0, -1));
+    (back ? setFuture : setPast)(items => [...items, current]);
+    applyLook(target);
+  }
   const [panel, setPanel] = useState<Panel>("styles");
   const analyticsSent = useRef({ preview: false, draft: false, confirmed: false, locked: false });
   const activePreset = CIRCLE_STUDIO_PRESETS.find((preset) => preset.key === tokens.identityStyle);
@@ -235,11 +258,11 @@ export function CircleStudio({
 
   function selectPreset(key: CircleStudioTokens["identityStyle"]) {
     const selected = CIRCLE_STUDIO_PRESETS.find((item) => item.key === key);
-    if (selected) setTokens(selected.tokens);
+    if (selected) editLook({ tokens: selected.tokens, fineTune });
   }
 
   function updateToken<K extends CircleStudioTokenKey>(key: K, value: CircleStudioTokens[K]) {
-    setTokens((current) => ({ ...current, [key]: value }));
+    editLook({ tokens: { ...tokens, [key]: value }, fineTune });
   }
 
   useEffect(() => {
@@ -381,7 +404,7 @@ export function CircleStudio({
             <div className="space-y-4">
               <CircleStudioFineTuneControls
                 value={fineTune}
-                onChange={setFineTune}
+                onChange={next => editLook({ tokens, fineTune: next })}
                 presetAccent={activeAccent.accent}
                 presetSecondary={activeAccent.primary}
                 profileImageUrl={card.profileImageUrl}
@@ -411,7 +434,13 @@ export function CircleStudio({
                 {([ ["desktop", Monitor], ["tablet", Tablet], ["mobile", Smartphone] ] as const).map(([value, Icon]) => <button key={value} type="button" aria-label={`${value} preview`} aria-pressed={device === value} onClick={() => setDevice(value)} className={cn("grid h-8 w-9 place-items-center rounded-lg transition", device === value ? "bg-gold/15 text-gold" : "text-muted hover:text-foreground")}><Icon size={15} /></button>)}
               </div>
             </div>
-            <div className="max-h-[680px] overflow-auto rounded-[1.65rem] bg-black/20 p-1 sm:p-2"><LiveCardPreview card={card} metadata={previewMetadata} device={device} /></div>
+            <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Design history">
+              <Button type="button" variant="outline" size="sm" disabled={!past.length} onClick={() => travel(true)}>Undo</Button>
+              <Button type="button" variant="outline" size="sm" disabled={!future.length} onClick={() => travel(false)}>Redo</Button>
+              <Button type="button" variant="outline" size="sm" aria-pressed={original} onClick={() => setOriginal(!original)}>{original ? "Show edits" : "Compare original"}</Button>
+            </div>
+            {original && <p className="mb-2 text-sm text-gold" role="status">Original preview. Saving will use your edits.</p>}
+            <div className="max-h-[680px] overflow-auto rounded-[1.65rem] bg-black/20 p-1 sm:p-2"><LiveCardPreview card={card} metadata={original ? buildCircleStudioMetadata(initialTokens, "CORE", initialFineTune) : previewMetadata} device={device} /></div>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{activePreset?.label} · {circleStudioLabel(tokens.accentPalette)}</p><p className="mt-1 text-xs text-muted">Preview updates instantly. Save privately or apply when Pro is active.</p></div>
               {!isPlanLocked ? (

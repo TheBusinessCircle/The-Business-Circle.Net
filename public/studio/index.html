@@ -1,14 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Card Studio | Circle Card</title><link rel="stylesheet" href="studio.css"><script defer src="studio.js"></script></head>
 <body><header><a href="/circle-card" class="brand"><i></i>Circle Card</a><a href="/login">Sign in ↗</a></header>
-<main><section><h1>Make it yours.</h1><p>Design a digital business card and a home for your links.</p>
+<main><section><h1>Your card, your way.</h1><a id="view" href="#card">View my card ↓</a><p>Start with an example or build from scratch.</p>
 <form id="editor">
 <div class="tabs"><button type="button" aria-pressed="true">Business</button><button type="button" aria-pressed="false">Creator</button></div>
+<button id="clear" type="button">Start blank</button>
+<label>Photo or logo<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<div id="photoStatus" role="status"></div><button type="button" hidden id="remove">Remove photo</button>
 <div class="pair"><label>Name<input name="person" required maxlength="70" autocomplete="name"></label><label>Business or channel<input name="company" maxlength="70"></label></div>
 <label>Bio<input name="bio" maxlength="140"></label>
 <div class="pair"><label>Email<input type="email" name="email" maxlength="120"></label><label>Phone<input type="tel" name="phone" pattern="[0-9 +().-]{5,28}" maxlength="28"></label></div>
 <fieldset><legend>Links</legend><div id="links"></div><button class="add" type="button">+ Add link</button></fieldset>
 <fieldset><legend>Card colour</legend><div id="colours"></div></fieldset>
 <button class="primary">Download link page ↓</button>
-<small>Downloads a standalone HTML page with your public details. Your draft stays in this tab and won’t publish automatically.</small>
+<small>Your HTML download contains your photo and contact details. Review them before sharing.</small>
 </form></section>
-<aside><div id="card"></div><a id="join" href="/register?source=circle-card">Create a free Circle Card account ↗</a><small>Only your name, business and email carry into signup. Set up your hosted card after registration.</small></aside></main></body></html>
+<aside><button type="button" id="back">Back to editor ↑</button><div id="card"></div><a id="join" href="/register?source=circle-card">Create a free Circle Card account ↗</a><small>Sign up in this tab to carry across your name, business and email. Review your bio, phone and first website in setup. Add your photo, design and other links separately.</small></aside></main></body></html>

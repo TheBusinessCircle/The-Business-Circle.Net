@@ -2,11 +2,11 @@
 const $ = selector => document.querySelector(selector);
 const form = $("#editor"), host = $("#card"), rows = $("#links");
 const themes = [["Forest","#103d32","#c9f797"],["Midnight","#141d42","#abcfff"],["Plum","#47223d","#ffb9cb"],["Cobalt","#183dad","#e7edff"],["Ink","#171717","#ffe788"]];
-let theme = 0;
+let theme = 0, portrait='', photoVersion=0, example=null;
 const styles = `
 *{box-sizing:border-box}article{position:relative;isolation:isolate;overflow:hidden;max-width:390px;margin:auto;padding:38px 21px 24px;background:var(--dark);color:white;border-radius:26px;text-align:center;overflow-wrap:anywhere;font:16px Arial,sans-serif;box-shadow:0 14px 26px #1528221a}
 article:before{content:"";position:absolute;z-index:-1;border-radius:100%;width:260px;height:260px;right:-55px;top:-188px;box-shadow:0 0 0 20px,0 0 0 40px var(--dark),0 0 0 60px,0 0 0 80px var(--dark),0 0 0 100px;color:var(--light);opacity:.19}
-article b{display:grid;place-items:center;margin:auto;width:88px;height:88px;border-radius:50%;background:var(--light);color:var(--dark);font-size:29px;letter-spacing:-1px}article h2{font-size:31px;letter-spacing:-1px;margin:18px 0 6px}article strong{color:var(--light)}article p{line-height:1.45;color:white;margin:12px 0 24px}article a{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:16px 18px;border-radius:15px;background:#ffffff14;border:1px solid #ffffff32;margin-top:10px;text-decoration:none;color:white;font:bold 15px Arial,sans-serif}article a:after{content:"↗"}article a:hover{text-decoration:underline}article .save{background:var(--light);color:var(--dark)}article .save:after{content:"↓"}
+article img{display:block;object-fit:cover;width:96px;height:96px;margin:auto;border-radius:50%;border:3px solid var(--light)}article b{display:grid;place-items:center;margin:auto;width:88px;height:88px;border-radius:50%;background:var(--light);color:var(--dark);font-size:29px;letter-spacing:-1px}article h2{font-size:31px;letter-spacing:-1px;margin:18px 0 6px}article strong{color:var(--light)}article p{line-height:1.45;color:white;margin:12px 0 24px}article a{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:16px 18px;border-radius:15px;background:#ffffff14;border:1px solid #ffffff32;margin-top:10px;text-decoration:none;color:white;font:bold 15px Arial,sans-serif}article a:after{content:"↗"}article a:hover{text-decoration:underline}article .save{background:var(--light);color:var(--dark)}article .save:after{content:"↓"}
 `;
 const sheet=document.createElement("style");sheet.textContent=styles;document.head.append(sheet);
 function safeURL(raw){
@@ -19,7 +19,7 @@ function render(){
  const card=document.createElement("article");
  card.style.setProperty("--dark",themes[theme][1]);card.style.setProperty("--light",themes[theme][2]);
  function add(tag,str){const el=document.createElement(tag);el.textContent=str;card.append(el);return el}
- add("b",name.split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join("").toUpperCase()||"CC");
+ if(portrait){const photo=add("img","");photo.alt="";photo.src=portrait}else add("b",name.split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join("").toUpperCase()||"CC");
  add("h2",name||"Your name");if(company)add("strong",company);if(val("bio"))add("p",val("bio"));
  const escapeV=s=>s.replace(/[\\;,]/g,ch=>"\\"+ch).replace(/[\r\n]/g," ");
  const lines=["BEGIN:VCARD","VERSION:3.0","FN:"+escapeV(name),"N:;"+escapeV(name)+";;;"];
@@ -27,7 +27,7 @@ function render(){
  const save=add("a","Save contact");save.className="save";save.download="circle-card.vcf";
  if(email&&form.elements.email.validity.valid){lines.push("EMAIL:"+escapeV(email));add("a","Email me").href="mailto:"+encodeURIComponent(email).replace("%40","@")}
  if(phone&&form.elements.phone.validity.valid){lines.push("TEL:"+phone);add("a","Call me").href="tel:"+phone.replace(/[^+0-9]/g,"")}
- for(const row of rows.children){
+ for(const row of rows.children){row.children[2].disabled=!row.previousElementSibling;
  const [label,input]=row.children,url=safeURL(input.value.trim());
  input.setCustomValidity(url?"":"Enter a full https:// or http:// address without login details.");
  if(url){const a=add("a",label.value.trim()||new URL(url).hostname);a.href=url;a.target="_blank";a.rel="noopener noreferrer";lines.push("URL:"+escapeV(url))}
@@ -38,8 +38,8 @@ function render(){
 }
 function addLink(label="",url=""){
  const row=document.createElement("div");row.className="link";
- row.innerHTML='<input aria-label="Link title" maxlength="50" placeholder="Link title"><input type="url" required aria-label="Link address" placeholder="https://" maxlength="1024"><button type="button" aria-label="Remove link">×</button>';
- row.children[0].value=label;row.children[1].value=url;row.lastChild.onclick=()=>{row.remove();render()};rows.append(row);render();return row
+ row.innerHTML='<input aria-label="Link title" maxlength="50" placeholder="Link title"><input type="url" required aria-label="Link address" placeholder="https://" maxlength="1024"><button type="button" aria-label="Move link up">↑</button><button type="button" aria-label="Remove link">×</button>';
+ row.children[0].value=label;row.children[1].value=url;row.children[2].onclick=()=>{if(row.previousElementSibling){rows.insertBefore(row,row.previousElementSibling);render();row.children[2].focus()}};row.lastChild.onclick=()=>{row.remove();render()};rows.append(row);render();return row
 }
 $(".add").onclick=()=>addLink().firstChild.focus();
 themes.forEach(([label,dark],i)=>{const btn=document.createElement("button");btn.type="button";btn.style.background=dark;btn.setAttribute("aria-label",label);btn.setAttribute("aria-pressed",String(!i));btn.onclick=()=>{theme=i;for(const b of $("#colours").children)b.setAttribute("aria-pressed",String(b===btn));render()};$("#colours").append(btn)});
@@ -49,9 +49,32 @@ let edited=false;
 function preset(i){
  if(edited&&!confirm("Replace your details and links with this example?"))return;
  tabs.forEach((btn,j)=>btn.setAttribute("aria-pressed",String(i===j)));
- const [name,company,bio,one,two]=samples[i];form.reset();form.elements.person.value=name;form.elements.company.value=company;form.elements.bio.value=bio;
+ example=samples[i];const [name,company,bio,one,two]=example;resetPhoto();form.reset();form.elements.person.value=name;form.elements.company.value=company;form.elements.bio.value=bio;
  rows.replaceChildren();addLink(one,"https://example.com/work");addLink(two,"https://example.com/contact");$("#colours").children[i?2:0].click();edited=false
 }
+function resetPhoto(){
+ photoVersion++;portrait="";$("#photo").value="";$("#remove").hidden=true;$("#photoStatus").textContent=""
+}
+$("#remove").onclick=()=>{resetPhoto();render()};
+$("#photo").onchange=async()=>{
+ const file=$("#photo").files[0];if(!file)return;
+ const version=++photoVersion;
+ try{
+  if(file.size>6000000||!["image/png","image/jpeg","image/webp"].includes(file.type))throw Error();
+  const img=await createImageBitmap(file);
+  if(version!==photoVersion){img.close();return}
+  const cvs=document.createElement("canvas");cvs.width=cvs.height=480;
+  const size=Math.min(img.width,img.height);
+  cvs.getContext("2d").drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,480,480);
+  img.close();portrait=cvs.toDataURL("image/jpeg",.86);
+  $("#photoStatus").textContent="Photo cropped locally. Included in your download.";$("#remove").hidden=false;edited=true;render()
+ }catch{if(version===photoVersion)$("#photoStatus").textContent="Choose a valid PNG, JPEG or WebP up to 6 MB."}
+};
+$("#clear").onclick=()=>{
+ if(edited&&!confirm("Clear your draft?"))return;
+ example=null;form.reset();resetPhoto();rows.replaceChildren();tabs.forEach(b=>b.setAttribute("aria-pressed","false"));edited=false;render();form.elements.person.focus()
+};
+$("#back").onclick=()=>{location.hash="editor";form.elements.person.focus()};
 tabs.forEach((btn,i)=>btn.onclick=()=>preset(i));preset(0);
 form.oninput=()=>{edited=true;render()};
 rows.addEventListener("click",()=>{edited=true},true);
@@ -65,4 +88,14 @@ const source=new URLSearchParams(location.search);
 const query=new URLSearchParams({source:"circle-card"});
 for(const key of ["ref","soc"])if(/^[a-zA-Z0-9_-]{1,64}$/.test(source.get(key)||""))query.set(key,source.get(key));
 $("#join").href="/register?"+query;
-$("#join").onclick=()=>{try{sessionStorage.removeItem("cc-studio");if(edited)sessionStorage.setItem("cc-studio",JSON.stringify({name:form.elements.person.value,company:form.elements.company.value,email:form.elements.email.value,expires:Date.now()+600000}))}catch{}};
+$("#join").onclick=()=>{
+ try{
+  sessionStorage.removeItem("cc-studio");sessionStorage.removeItem("cc-first-card");
+  if(!edited)return;
+  const own=(key,index)=>form.elements[key].value===example?.[index]?"":form.elements[key].value.trim();
+  const expires=Date.now()+600000;
+  const website=[...rows.children].map(row=>safeURL(row.children[1].value.trim())).find(url=>url&&new URL(url).hostname!=="example.com")||"";
+  sessionStorage.setItem("cc-studio",JSON.stringify({name:own("person",0),company:own("company",1),email:form.elements.email.value,expires}));
+  sessionStorage.setItem("cc-first-card",JSON.stringify({bio:own("bio",2),phone:form.elements.phone.value,website,expires}))
+ }catch{}
+};

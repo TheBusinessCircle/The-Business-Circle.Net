@@ -22,24 +22,33 @@ const TOOLS = [
 
 export function CircleCardMyToolsCatalog({ hasPro, upgradeHref }: { hasPro: boolean; upgradeHref: string }) {
   const [category, setCategory] = useState<ToolCategory>("Creators");
-  const visible = TOOLS.filter((tool) => tool.category === category);
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLowerCase();
+  const visible = TOOLS.filter((tool) => search
+    ? [tool.title, tool.description, tool.category].join(" ").toLowerCase().includes(search)
+    : tool.category === category);
 
   return (
     <section aria-label="My Tools catalogue">
+      <label className="mb-5 block text-sm font-semibold">Find a tool
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+          placeholder="Search both categories" className="mt-2 block w-full rounded-xl border border-silver/25 bg-card px-4 py-3 text-base text-foreground" />
+      </label>
       <div role="group" aria-label="Choose tool category" className="mb-6 flex flex-wrap gap-3">
         {(["Creators", "Business"] as const).map((option) => (
-          <button key={option} type="button" aria-pressed={category === option}
-            onClick={() => setCategory(option)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${category === option ? "border-primary bg-primary/15 text-primary" : "border-silver/25 hover:border-primary"}`}>
+          <button key={option} type="button" aria-pressed={!search && category === option}
+            onClick={() => { setQuery(""); setCategory(option); }}
+            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${!search && category === option ? "border-primary bg-primary/15 text-primary" : "border-silver/25 hover:border-primary"}`}>
             {option === "Creators" ? <Sparkles size={17} aria-hidden /> : <BriefcaseBusiness size={17} aria-hidden />}
             {option}
           </button>
         ))}
       </div>
-      <h2 className="mb-4 text-xl font-semibold">{category} tools</h2>
+      <h2 aria-live="polite" className="mb-4 text-xl font-semibold">{search ? visible.length + " results" : category + " tools"}</h2>
+      {!visible.length && <button type="button" className="mb-5 underline" onClick={() => setQuery("")}>Clear search and browse tools</button>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((tool) => (
-          <article key={tool.id} className={`relative flex flex-col rounded-2xl border border-silver/20 bg-card/70 p-5 ${hasPro ? "" : "opacity-60"}`} aria-label={tool.title + (hasPro ? "" : " (locked: Pro required)")}>
+          <article key={tool.id} className={`relative flex flex-col rounded-2xl border border-silver/20 bg-card/70 p-5 ${hasPro ? "" : "opacity-90"}`} aria-label={tool.title + (hasPro ? "" : " (locked: Pro required)")}>
             <div className="mb-3 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted">{category === "Creators" ? "Creator" : "Business"} tool</span>
               {hasPro ? <span className="text-xs text-primary">Available</span> : <LockKeyhole size={17} aria-label="Pro required" />}
