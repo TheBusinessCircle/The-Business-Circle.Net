@@ -17,7 +17,9 @@ describe("Circle Card My Tools Pro hub", () => {
     expect(catalog).toContain('category: "Creators"');
     expect(catalog).toContain('category: "Business"');
     expect(catalog).toContain('setCategory(option)');
-    expect(catalog).toContain('aria-pressed={category === option}');
+    expect(catalog).toContain('aria-pressed={!search && category === option}');
+    expect(catalog).toContain('type="search"');
+    expect(catalog).toContain('tool.title, tool.description, tool.category');
   });
 
   it("does not expose Pro tool actions to Free users", () => {

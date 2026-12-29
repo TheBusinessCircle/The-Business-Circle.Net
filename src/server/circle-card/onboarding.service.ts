@@ -5,7 +5,8 @@ import { z } from "zod";
 import { createEmptyCircleCardContentBlocks } from "@/lib/circle-card/content-blocks";
 import { calculateFirstCircleCardReadiness } from "@/lib/circle-card/first-card-readiness";
 import { isSafeCircleCardImageUrl } from "@/lib/circle-card/image-url";
-import { buildCircleCardSlugBase, normalizeCircleCardUrl } from "@/lib/circle-card/schema";
+import { CIRCLE_CARD_FREE_ACTIVE_CUSTOM_LINK_LIMIT } from "@/lib/circle-card/plans";
+import { buildCircleCardSlugBase, isSafeCircleCardExternalUrl, normalizeCircleCardUrl } from "@/lib/circle-card/schema";
 import { buildCircleCardThemeMetadata, buildCircleCardThemeStorage } from "@/lib/circle-card/theme";
 import { prisma } from "@/lib/prisma";
 import { logServerError } from "@/lib/security/logging";
@@ -41,6 +42,10 @@ const firstCardDraftSchema = z.object({
   tagline: optionalText(180),
   email: optionalEmail,
   phone: optionalText(48),
+  starterLinks: z.array(z.object({
+    label: z.string().trim().min(2).max(50),
+    url: z.string().trim().max(500).refine(isSafeCircleCardExternalUrl, "Use an HTTPS link without login details.")
+  })).max(CIRCLE_CARD_FREE_ACTIVE_CUSTOM_LINK_LIMIT).default([]),
   websiteUrl: optionalWebsite
 });
 
@@ -189,7 +194,10 @@ export async function saveFirstCard(
       card = created;
     }
 
-    await prisma.circleCard.update({ where: { id: card.id }, data });
+    if (card.isPublished) return { ok: false, message: "This card has already been published." };
+    await prisma.circleCard.update({
+      where: { id: card.id, userId: session.user.id, isPublished: false, archivedAt: null }, data
+    });
     await prisma.user.update({
       where: { id: session.user.id },
       data: { name: values.fullName, ...(data.profileImageUrl ? { image: data.profileImageUrl } : {}) }
@@ -216,7 +224,7 @@ export async function saveFirstCard(
     });
     const readiness = calculateFirstCircleCardReadiness(
       savedCard
-        ? { ...savedCard, activeCustomLinkCount: savedCard._count.customLinks }
+        ? { ...savedCard, activeCustomLinkCount: savedCard._count.customLinks + values.starterLinks.length }
         : { ...data, socialLinks: {}, isPublished: false }
     );
     if (publish && !readiness.publishReady) {
@@ -224,7 +232,23 @@ export async function saveFirstCard(
     }
 
     if (publish) {
-      await prisma.circleCard.update({ where: { id: card.id }, data: { isPublished: true, ...buildCircleCardDiscoverVisibilityData({ showInDiscover: values.showInDiscover }) } });
+      const links = values.starterLinks;
+      if (links.length && savedCard?._count.customLinks) {
+        return { ok: false, message: "This draft already has links. Remove the preview links to keep the saved ones." };
+      }
+      await prisma.circleCard.update({
+        where: {
+          id: card.id, userId: session.user.id, isPublished: false, archivedAt: null,
+          ...(links.length ? { customLinks: { none: { isActive: true } } } : {})
+        },
+        data: {
+          isPublished: true,
+          ...buildCircleCardDiscoverVisibilityData({ showInDiscover: values.showInDiscover }),
+          ...(links.length ? { customLinks: { create: links.map(({ label, url }, sortOrder) => ({
+            label, url, sortOrder, type: "GENERAL", visibility: "PUBLIC", isActive: true
+          })) } } : {})
+        }
+      });
     }
 
     revalidatePath("/dashboard/circle-card/onboarding");

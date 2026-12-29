@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Card Studio | Circle Card</title><link rel="stylesheet" href="studio.css"><script defer src="studio.js"></script></head>
+<body><header><a href="/circle-card" class="brand"><i></i>Circle Card</a><a href="/login">Sign in ↗</a></header>
+<main><section><h1>Your card, your way.</h1><a id="view" href="#card">View my card ↓</a><p>Try a layout, add your details and put your most important link first.</p>
+<form id="editor">
+<div class="tabs"><button type="button" aria-pressed="true">Business</button><button type="button" aria-pressed="false">Creator</button></div>
+<button id="clear" type="button">Start blank</button>
+<label>Photo or logo<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<div id="photoStatus" role="status"></div><button type="button" hidden id="remove">Remove photo</button>
+<div class="pair"><label>Name<input name="person" required maxlength="70" autocomplete="name"></label><label>Business or channel<input name="company" maxlength="70"></label></div>
+<label>Bio<input name="bio" maxlength="140"></label>
+<details id="guide"><summary>Help me write my bio</summary>
+<label>What do you do?<input maxlength="48" id="work" placeholder="Wedding photographer"></label>
+<label>Who do you work with?<input maxlength="42" id="audience" placeholder="Couples in Nottingham"></label>
+<label>What should visitors do?<input maxlength="36" id="action" placeholder="Ask about your date"></label>
+<button type="button" id="suggest">Draft a bio</button>
+<p role="status" id="suggestion"></p>
+<button type="button" id="useBio" hidden>Use this bio</button></details>
+<div class="pair"><label>Email<input type="email" name="email" maxlength="120"></label><label>Phone<input type="tel" name="phone" pattern="[0-9 +().-]{5,28}" maxlength="28"></label></div>
+<fieldset><legend>Links</legend><small>Drag the handle or use the arrows to reorder. Your first five named HTTPS links can move to your hosted card.</small><div id="links"></div><button class="add" type="button">+ Add link</button></fieldset>
+<fieldset><legend>Download layout</legend><div id="layouts" class="tabs"><button type="button" aria-pressed="true">Classic</button><button type="button" aria-pressed="false">Editorial</button><button type="button" aria-pressed="false">Compact</button></div></fieldset><fieldset><legend>Card colour</legend><div id="colours"></div></fieldset>
+<button class="primary">Download link page ↓</button>
+<small>Your HTML download contains your photo and contact details. Review them before sharing.</small>
+</form></section>
+<aside><button type="button" id="back">Back to editor ↑</button><div id="card"></div><p id="handoff" aria-live="polite"></p><a id="join" href="/register?source=circle-card">Create a free Circle Card account ↗</a><small>Sign up in this tab to carry across your name, business and email. Review your details, photo and up to five eligible links before publishing. Choose your hosted design separately in Circle Studio.</small></aside></main></body></html>

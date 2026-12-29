@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { isSafeCircleCardImageUrl } from "@/lib/circle-card/image-url";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { CircleCardType } from "@prisma/client";
 import {
@@ -111,15 +112,17 @@ export function CircleCardOnboardingFlow({
   const mobileToolbarRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLElement>(null);
   const completedRef = useRef(false);
+  type StarterLink = { label: string; url: string };
+  const [starterLinks, setStarterLinks] = useState<StarterLink[]>([]);
   const readiness = useMemo(
     () =>
       calculateFirstCircleCardReadiness({
         ...values,
         socialLinks: {},
-        activeCustomLinkCount: 0,
+        activeCustomLinkCount: starterLinks.length,
         isPublished: published
       }),
-    [published, values]
+    [published, values, starterLinks]
   );
   const analyticsProperties = useMemo(
     () => ({
@@ -164,6 +167,73 @@ export function CircleCardOnboardingFlow({
     setMessage(null);
   }
 
+  const [importDraft, setImportDraft] = useState<{bio: string; website: string; phone: string; links: StarterLink[]; company: string; portrait: string} | null>(null);
+  useEffect(() => {
+    if (defaults.cardId) return;
+    try {
+      const item = JSON.parse(sessionStorage.getItem("cc-first-card") || "null");
+      if (!item || item.expires <= Date.now() || typeof item.expires !== "number") return;
+      const bio = typeof item.bio === "string" ? item.bio.slice(0, 140) : "";
+      const phone = typeof item.phone === "string" && /^[0-9 +().-]{5,28}$/.test(item.phone) ? item.phone : "";
+      let website = "";
+      if (typeof item.website === "string" && item.website) {
+        const url = new URL(item.website);
+        if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) website = url.href;
+      }
+      const links: StarterLink[] = [];
+      for (const link of Array.isArray(item.links) ? item.links.slice(0, 5) : []) {
+        if (typeof link?.label !== "string" || typeof link?.url !== "string") continue;
+        if (link.label.trim().length < 2 || link.label.length > 50 || link.url.length > 500) continue;
+        try {
+          const u = new URL(link.url);
+          if (u.protocol === "https:" && !u.username && !u.password) links.push({label: link.label, url: link.url});
+        } catch { continue; }
+      }
+      const company = typeof item.company === "string" ? item.company.slice(0,70) : "";
+      const portrait = typeof item.portrait === "string" && item.portrait.length <= 600000 &&
+        /^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(item.portrait) ? item.portrait : "";
+      if (bio || website || phone || links.length || company || portrait) setImportDraft({ bio, website, phone, links, company, portrait });
+    } catch { /* Start with the standard empty fields. */ }
+  }, [defaults.cardId]);
+
+  const [importing, setImporting] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
+  async function finishImport(accept: boolean, usePhoto = false) {
+    if (accept && importDraft) {
+      const draft = importDraft;
+      let image = "";
+      if (usePhoto && draft.portrait && !values.profileImageUrl) {
+        setImporting(true);
+        try {
+          const bytes = Uint8Array.from(atob(draft.portrait.split(",")[1]), ch => ch.charCodeAt(0));
+          const payload = new FormData();
+          payload.set("kind", "profile-photo");
+          payload.set("image", new Blob([bytes], {type: "image/jpeg"}), "portrait.jpg");
+          const response = await fetch("/api/circle-card/upload", {method: "POST", body: payload});
+          const data = await response.json();
+          image = data.secureUrl ?? data.imageUrl ?? data.url ?? "";
+          if (!response.ok || !image || !isSafeCircleCardImageUrl(image)) throw new Error();
+        } catch {
+          setPhotoError(true);
+          return;
+        } finally {
+          setImporting(false);
+        }
+      }
+      setStarterLinks(draft.links);
+      setValues(current => ({
+        ...current,
+        profileImageUrl: current.profileImageUrl || image,
+        businessName: current.businessName || draft.company,
+        tagline: current.tagline || draft.bio,
+        websiteUrl: current.websiteUrl || draft.website,
+        phone: current.phone || draft.phone
+      }));
+    }
+    setImportDraft(null);
+    try { sessionStorage.removeItem("cc-first-card"); } catch { /* Optional storage. */ }
+  }
+
   function scrollDescriptionAboveToolbar() {
     if (!window.matchMedia("(max-width: 1023px)").matches) return;
 
@@ -202,7 +272,7 @@ export function CircleCardOnboardingFlow({
         return "Add a short description of what you do.";
       }
     }
-    if (step === 2 && !values.email.trim() && !values.phone.trim() && !values.websiteUrl.trim()) {
+    if (step === 2 && !values.email.trim() && !values.phone.trim() && !values.websiteUrl.trim() && !starterLinks.length) {
       return "Add at least one way for people to connect.";
     }
     return null;
@@ -211,7 +281,7 @@ export function CircleCardOnboardingFlow({
   function draftInput() {
     const { slug: _slug, ...input } = values;
     void _slug;
-    return input;
+    return { ...input, starterLinks };
   }
 
   function saveAndContinue() {
@@ -433,6 +503,19 @@ export function CircleCardOnboardingFlow({
             <div className="mt-7 space-y-5">
               {step === 0 ? (
                 <>
+                  {importDraft && <section className="rounded-2xl border border-gold/30 bg-gold/10 p-4">
+                    <h2 className="font-semibold">Bring over your preview details?</h2>
+                    <p className="my-2 break-words text-sm">{[importDraft.company, importDraft.bio, importDraft.website, importDraft.phone].filter(Boolean).join(" · ")}</p>
+                    {importDraft.links.map((link, index) => <p key={index} className="break-all text-sm">{link.label} · {link.url}</p>)}
+                    <p className="text-sm text-muted">Only empty fields will be filled. Check them before publishing.</p>
+                    {importDraft.portrait && !values.profileImageUrl && <img src={importDraft.portrait} width="80" height="80" alt="Preview photo" className="my-3 rounded-full" />}
+                    {photoError && <p role="alert">Could not import the photo. Try again or add it separately.</p>}
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      {importDraft.portrait && !values.profileImageUrl && <button type="button" disabled={importing} className="rounded-xl border border-gold px-4 py-3" onClick={() => finishImport(true, true)}>{importing ? "Uploading…" : "Use details and upload photo"}</button>}
+                      <button type="button" disabled={importing} className="rounded-xl bg-gold px-4 py-3 text-slate-950" onClick={() => finishImport(true)}>Use these details</button>
+                      <button type="button" className="px-3 py-2 underline" disabled={importing} onClick={() => finishImport(false)}>Discard</button>
+                    </div>
+                  </section>}
                   <fieldset>
                     <legend className="text-sm font-medium text-foreground">Choose your card type</legend>
                     <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -495,6 +578,14 @@ export function CircleCardOnboardingFlow({
                   <div className="space-y-2"><Label htmlFor="first-card-email">Email</Label><Input id="first-card-email" type="email" value={values.email} onChange={(event) => update("email", event.target.value)} autoComplete="email" inputMode="email" /></div>
                   <div className="space-y-2"><Label htmlFor="first-card-phone">Phone</Label><Input id="first-card-phone" type="tel" value={values.phone} onChange={(event) => update("phone", event.target.value)} autoComplete="tel" inputMode="tel" /></div>
                   <div className="space-y-2"><Label htmlFor="first-card-website">Website</Label><Input id="first-card-website" type="url" value={values.websiteUrl} onChange={(event) => update("websiteUrl", event.target.value)} placeholder="https://example.com" autoComplete="url" inputMode="url" /></div>
+                  {starterLinks.length > 0 && <section className="space-y-3 rounded-xl border border-silver/20 p-4">
+                    <h3 className="font-semibold">Links to publish</h3>
+                    <p className="text-sm text-muted">These links will be added when you publish. Keep this page open until then.</p>
+                    {starterLinks.map((link, index) => <div key={index} className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 break-all">{link.label}<br/><small>{link.url}</small></span>
+                      <button type="button" className="min-h-11 underline" onClick={() => setStarterLinks(items => items.filter((_, i) => i !== index))}>Remove</button>
+                    </div>)}
+                  </section>}
                   {readiness.publishReady ? (
                     <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-5"><p className="font-medium text-foreground">Your Circle Card is ready</p><p className="mt-1 text-sm text-muted">Preview keeps it private. Publish makes it available through its public link and QR code.</p></div>
                   ) : (
@@ -521,11 +612,11 @@ export function CircleCardOnboardingFlow({
                 <Button type="button" variant="outline" className="min-h-11" disabled={step === 0 || isPending} onClick={() => setStep((current) => Math.max(0, current - 1))}><ArrowLeft size={16} /><span className="sr-only sm:not-sr-only sm:ml-2">Back</span></Button>
                 <Button type="button" variant="outline" className="hidden min-h-11 sm:inline-flex" onClick={openPreview}><Eye size={16} />{readiness.publishReady ? "Preview My Circle Card" : "Preview My Progress"}</Button>
                 {step < 2 ? (
-                  <Button type="button" className="min-h-11 gap-2" disabled={isPending} onClick={saveAndContinue}>Save &amp; Continue <ArrowRight size={16} /></Button>
+                  <Button type="button" className="min-h-11 gap-2" disabled={isPending || importing} onClick={saveAndContinue}>Save &amp; Continue <ArrowRight size={16} /></Button>
                 ) : readiness.publishReady ? (
-                  <Button type="button" className="min-h-11 gap-2" disabled={isPending} onClick={publishCard}>Publish My Circle Card <BadgeCheck size={16} /></Button>
+                  <Button type="button" className="min-h-11 gap-2" disabled={isPending || importing} onClick={publishCard}>Publish My Circle Card <BadgeCheck size={16} /></Button>
                 ) : (
-                  <Button type="button" className="min-h-11 gap-2" disabled={isPending} onClick={saveAndContinue}>Save Connection Method <Check size={16} /></Button>
+                  <Button type="button" className="min-h-11 gap-2" disabled={isPending || importing} onClick={saveAndContinue}>Save Connection Method <Check size={16} /></Button>
                 )}
               </div>
             </div>
@@ -543,6 +634,7 @@ export function CircleCardOnboardingFlow({
             </div>
             <p className="mt-5 break-words text-sm leading-relaxed text-muted">{previewPurpose}</p>
             <div className="mt-5 grid gap-2">
+              {starterLinks.map((link, index) => <div key={index} className="rounded-xl border border-silver/20 p-3 break-words">{link.label}</div>)}
               {[values.email && "Email", values.phone && "Call", values.websiteUrl && "Website"].filter(Boolean).map((label) => <div key={label} className="flex min-h-11 items-center rounded-xl border border-silver/14 bg-card/65 px-4 text-sm text-foreground"><Link2 size={15} className="mr-2 text-gold" />{label}</div>)}
               {!values.email && !values.phone && !values.websiteUrl ? <div className="min-h-11 rounded-xl border border-dashed border-silver/18 p-3 text-sm text-muted">Your connection button will appear here.</div> : null}
             </div>

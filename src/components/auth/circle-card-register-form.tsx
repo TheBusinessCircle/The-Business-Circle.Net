@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signIn } from "next-auth/react";
@@ -66,15 +66,31 @@ export function CircleCardRegisterForm({
     }
   });
 
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("cc-studio");
+      if (!raw) return;
+      sessionStorage.removeItem("cc-studio");
+      const draft = JSON.parse(raw);
+      if (!(draft?.expires > Date.now()) || new URLSearchParams(window.location.search).has("claim")) return;
+      for (const key of ["name", "businessName", "email"] as const) {
+        const value = draft[key === "businessName" ? "company" : key];
+        if (!form.getValues(key) && typeof value === "string") form.setValue(key, value.slice(0, 120));
+      }
+    } catch { /* Storage may be unavailable. Manual entry still works. */ }
+  }, [form]);
+
   const onSubmit = form.handleSubmit((values) => {
     setNotice(null);
 
     startTransition(async () => {
       try {
+        const campaign = new URLSearchParams(window.location.search).get("soc");
         const response = await fetch("/api/register", {
           method: "POST",
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            ...(campaign && /^(live|bio|video|partner)$/.test(campaign) ? { "x-circle-campaign": campaign } : {})
           },
           body: JSON.stringify({
             source: "circle-card",

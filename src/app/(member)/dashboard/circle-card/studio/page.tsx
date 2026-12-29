@@ -105,10 +105,10 @@ export default async function CircleStudioPage({ searchParams }: PageProps) {
         icon={<Sparkles size={20} />}
         title="Circle Studio"
         badge={<Badge variant="premium">Pro</Badge>}
-        description="Not a theme selector. Your professionally designed identity system."
+        description="Preview your card on mobile, tablet and desktop."
         actions={(liveCards.length ? liveCards : cards).length > 1 ? <nav aria-label="Choose Circle Card" className="flex flex-wrap gap-2">{(liveCards.length ? liveCards : cards).map((item) => <Link key={item.id} href={`/dashboard/circle-card/studio?card=${item.id}`} className={cn(buttonVariants({ variant: item.id === card.id ? "default" : "outline", size: "sm" }), "gap-2")}><CircleUserRound size={14} /> {item.businessName || item.fullName}</Link>)}</nav> : null}
       >
-        Make your card unmistakably yours while keeping every choice polished, accessible and recognisably Circle Card.
+        Try a style, adjust the details and compare your edits before saving. Applying a design to your public card requires Pro.
       </CircleCardPageHeader>
 
       <CircleStudio
