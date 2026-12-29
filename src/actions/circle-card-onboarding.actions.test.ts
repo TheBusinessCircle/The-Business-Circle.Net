@@ -69,12 +69,32 @@ describe("first Circle Card save and publish actions", () => {
     expect(Object.values(onboardingActions).every((action) => action.constructor.name === "AsyncFunction")).toBe(true);
   });
 
+  it("publishes reviewed HTTPS links in order only for the owner’s empty starter card", async () => {
+    const starterLinks = [{label:"Books",url:"https://example.org/books"},{label:"Talks",url:"https://example.org/talks"}];
+    mocks.findUnique.mockResolvedValueOnce({...readyDraft, isPublished:false, socialLinks:{}, _count:{customLinks:0}});
+    const result = await publishFirstCircleCardAction({...readyDraft, starterLinks});
+    expect(result).toMatchObject({ok:true, published:true});
+    expect(mocks.updateCard).toHaveBeenLastCalledWith({
+      where: {id:"card_1", userId:"user_1", isPublished:false, archivedAt:null, customLinks:{none:{isActive:true}}},
+      data: expect.objectContaining({isPublished:true, customLinks:{create:starterLinks.map((link, sortOrder)=>({
+        ...link, sortOrder, type:"GENERAL", visibility:"PUBLIC", isActive:true
+      }))}})
+    });
+  });
+
+  it("rejects insecure or excess preview links before saving", async () => {
+    for (const starterLinks of [[{label:"Bad",url:"http://example.org"}], Array(6).fill({label:"Extra",url:"https://example.org"})]) {
+      expect((await publishFirstCircleCardAction({...readyDraft,starterLinks})).ok).toBe(false);
+    }
+    expect(mocks.updateCard).not.toHaveBeenCalled();
+  });
+
   it("saves progress to the existing server-backed starter card", async () => {
     const result = await saveFirstCircleCardStepAction(readyDraft);
 
     expect(result).toMatchObject({ ok: true, completionPercentage: 100, publishReady: true });
     expect(mocks.updateCard).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "card_1" }, data: expect.objectContaining({ fullName: "Ada Lovelace" }) })
+      expect.objectContaining({ where: { id: "card_1", userId: "user_1", isPublished: false, archivedAt: null }, data: expect.objectContaining({ fullName: "Ada Lovelace" }) })
     );
     expect(mocks.createCard).not.toHaveBeenCalled();
   });
@@ -93,7 +113,7 @@ describe("first Circle Card save and publish actions", () => {
     expect(result).toMatchObject({ ok: true, cardId: "card_1" });
     expect(mocks.updateCard).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "card_1" },
+        where: { id: "card_1", userId: "user_1", isPublished: false, archivedAt: null },
         data: expect.objectContaining({
           cardType: "CREATOR",
           profileLayout: "CREATOR",
@@ -161,7 +181,7 @@ describe("first Circle Card save and publish actions", () => {
     const published = await publishFirstCircleCardAction(readyDraft);
     expect(published).toMatchObject({ ok: true, published: true });
     expect(mocks.updateCard).toHaveBeenCalledWith({
-      where: { id: "card_1" },
+      where: { id: "card_1", userId: "user_1", isPublished: false, archivedAt: null },
       data: { isPublished: true, showInDiscover: false, discoverOptedInAt: null }
     });
   });

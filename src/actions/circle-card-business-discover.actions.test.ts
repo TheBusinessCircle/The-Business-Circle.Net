@@ -39,19 +39,19 @@ describe("Business Discover save and publication", () => {
   });
   it("publishes a business with the selected Discover default", async () => {
     expect(await publishFirstCircleCardAction({ ...business, showInDiscover: true })).toMatchObject({ ok: true, published: true });
-    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "business" }, data: {
+    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "business", userId: "owner", isPublished: false, archivedAt: null }, data: {
       isPublished: true, showInDiscover: true, discoverOptedInAt: expect.any(Date)
     } });
   });
   it("honours an explicit off selection when publishing", async () => {
     await publishFirstCircleCardAction({ ...business, showInDiscover: false });
-    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "business" }, data: {
+    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "business", userId: "owner", isPublished: false, archivedAt: null }, data: {
       isPublished: true, showInDiscover: false, discoverOptedInAt: null
     } });
   });
   it("keeps missing input hidden rather than treating it as consent", async () => {
     await publishFirstCircleCardAction(business);
-    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "business" }, data: {
+    expect(mocks.update).toHaveBeenCalledWith({ where: { id: "business", userId: "owner", isPublished: false, archivedAt: null }, data: {
       isPublished: true, showInDiscover: false, discoverOptedInAt: null
     } });
   });
